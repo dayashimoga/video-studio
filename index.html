@@ -1,198 +1,204 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-    <title>Video Studio - Free Online Video Editor</title>
-    <script type="application/ld+json">
-{
-    "@context": "https://schema.org",
-    "@type": "WebApplication",
-    "name": "Video Studio - Free Online Video Editor",
-    "url": "https://video.quickutils.top/",
-    "description": "Edit, cut, trim, format convert, resize and manage audio in videos completely in your browser. No server required.",
-    "applicationCategory": "BrowserApplication",
-    "operatingSystem": "All",
-    "offers": {
-        "@type": "Offer",
-        "price": "0.00",
-        "priceCurrency": "USD"
-    }
-}
-</script>
-    <link rel="canonical" href="https://video.quickutils.top/">
-    <meta name="keywords" content="QuickUtils, video, studio, code, design, productivity, online tools">
-    <meta name="robots" content="index, follow">
-    
-    <meta property="og:title" content="Video Studio - Free Online Video Editor">
-    <meta property="og:description" content="Edit, cut, trim, format convert, resize and manage audio in videos completely in your browser. No server required.">
-    <meta property="og:url" content="https://quickutils.top/video-studio/">
-    <meta property="og:type" content="website">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="description" content="Edit, cut, trim, format convert, resize and manage audio in videos completely in your browser. No server required.">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎥</text></svg>">
-    <link rel="stylesheet" href="quickutils-core.css">
-    <link rel="stylesheet" href="style.css">
-    <meta name="theme-color" content="#ffffff">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>Video Studio — Browser-Native FFmpeg.wasm Editor | QuickUtils</title>
+  <meta name="description" content="Trim on a filmstrip timeline, apply live filters, rotate, grab PNG frames, extract MP3 audio, and export MP4/WebM/GIF locally via FFmpeg.wasm.">
+  <link rel="canonical" href="https://video.quickutils.top/">
+  <meta property="og:title" content="Video Studio — Browser-Native Video Editor | QuickUtils">
+  <meta property="og:description" content="Edit, trim, filter, and convert videos 100% locally in your browser via WebAssembly.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0b0d14">
   <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=2">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebApplication","name":"Video Studio","url":"https://video.quickutils.top/","applicationCategory":"MultimediaApplication","operatingSystem":"All","offers":{"@type":"Offer","price":"0.00","priceCurrency":"USD"}}
+  </script>
 </head>
-<body class="grid-bg">
-    <nav class="navbar glass-nav">
-        <div class="container nav-inner">
-            <a href="https://quickutils.top" class="brand holo-text">🎥 Video Studio <span class="badge text-xs ml-2">BETA</span></a>
-            <div id="nav-actions">
-                <button class="theme-btn" id="themeBtn">🌙</button>
+<body>
+  <svg class="sr-only" aria-hidden="true">
+    <defs>
+      <symbol id="i-film" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
+      <symbol id="i-camera" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+      <symbol id="i-rotate" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></symbol>
+      <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></symbol>
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+    </defs>
+  </svg>
+
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a href="https://quickutils.top" class="brand">
+        <span class="brand-badge"><svg class="icon"><use href="#i-film"/></svg></span>
+        <span>Video Studio</span>
+      </a>
+      <div class="nav-links">
+        <div class="switcher-wrap">
+          <button class="nav-btn" id="switcherBtn" type="button"><svg class="icon icon-sm"><use href="#i-grid"/></svg>Apps</button>
+          <div class="switcher-menu" id="switcherMenu">
+            <a href="https://quickutils.top">QuickUtils Hub <small>All</small></a>
+            <a href="https://meme-generator.quickutils.top">Meme Generator <small>Media</small></a>
+            <a href="https://travel-builder.quickutils.top">Travel Builder <small>Plan</small></a>
+            <a href="https://countries.quickutils.top">Country Explorer <small>Geo</small></a>
+            <a href="https://space-mission-control.quickutils.top">Mission Control <small>3D</small></a>
+          </div>
+        </div>
+        <button class="nav-btn" id="helpBtn" type="button" title="About Video Studio"><svg class="icon icon-sm"><use href="#i-help"/></svg></button>
+        <a href="https://ko-fi.com/dayatin" target="_blank" rel="noopener" class="nav-link support"><svg class="icon icon-sm"><use href="#i-heart"/></svg>Support</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <header class="hero">
+      <h1>Browser-Native Video Editor</h1>
+      <p>Scrubbable filmstrip trim, live CSS filter preview, PNG frame grab, palette-optimized GIF &amp; FFmpeg.wasm export — zero uploads</p>
+    </header>
+
+    <div id="dropZone" class="drop-zone">
+      <svg class="icon icon-lg" style="color:#a78bfa;margin:0 auto;"><use href="#i-upload"/></svg>
+      <h3>Drop your video file here</h3>
+      <p>Supports MP4, WebM, MOV — processed 100% locally via WebAssembly</p>
+      <input type="file" id="fileInput" accept="video/mp4,video/webm,video/quicktime,video/*" hidden>
+      <button class="btn btn-primary" id="btnSelectMain" type="button">Select Video File</button>
+    </div>
+
+    <div id="studioGrid" class="studio-grid">
+      <div class="stage-col">
+        <div class="video-stage">
+          <video id="videoPreview" controls playsinline></video>
+          <div id="wmPreview" class="wm-preview"></div>
+        </div>
+
+        <div class="timeline-card">
+          <div class="timeline-meta">
+            <span>Trim: <strong id="trimReadout" style="color:#c4b5fd;">0.00s — 0.00s</strong></span>
+            <span>Playhead: <strong id="playheadReadout">0.00s</strong></span>
+            <div class="btn-row">
+              <button class="btn btn-sm" id="frameGrabBtn" type="button"><svg class="icon icon-sm"><use href="#i-camera"/></svg>Frame PNG</button>
+              <button class="btn btn-sm" id="loadAnotherBtn" type="button">Change Video</button>
             </div>
+          </div>
+          <div class="timeline-strip" id="timelineStrip">
+            <canvas id="filmstripCanvas"></canvas>
+            <div class="trim-mask left" id="maskLeft" style="width:0%"></div>
+            <div class="trim-mask right" id="maskRight" style="width:0%"></div>
+            <div class="trim-window" id="trimWindow" style="left:0%;right:0%"></div>
+            <div class="trim-handle" id="handleLeft" style="left:0%"></div>
+            <div class="trim-handle" id="handleRight" style="right:0%"></div>
+            <div class="playhead" id="playhead" style="left:0%"></div>
+          </div>
         </div>
-    </nav>
-    <main class="container py-4">
-        <div class="hero-section text-center mb-4">
-            <h1 class="gradient-text">Browser-Native Video Editor</h1>
-            <p class="text-muted">High performance WebAssembly video editing without servers. Unmatched privacy.</p>
+      </div>
+
+      <aside style="display:flex;flex-direction:column;gap:12px;">
+        <div class="card">
+          <div class="card-title">Video Adjustments &amp; Transform</div>
+          <div class="field">
+            <label>Resolution</label>
+            <select id="resizeOpt" class="select">
+              <option value="original">Original Size</option>
+              <option value="-2:1080">1080p</option>
+              <option value="-2:720">720p</option>
+              <option value="-2:480">480p</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Playback Speed</label>
+            <select id="speedOpt" class="select">
+              <option value="0.5">0.5x Slow Motion</option>
+              <option value="1" selected>1.0x Normal</option>
+              <option value="1.5">1.5x Fast</option>
+              <option value="2">2.0x Double</option>
+            </select>
+          </div>
+          <div class="field">
+            <label><span>Brightness</span><span class="mono" id="brightVal">0.00</span></label>
+            <input id="brightRange" type="range" min="-0.5" max="0.5" step="0.05" value="0" style="accent-color:var(--accent);">
+          </div>
+          <div class="field">
+            <label><span>Contrast</span><span class="mono" id="contrastVal">1.00</span></label>
+            <input id="contrastRange" type="range" min="0.5" max="2.0" step="0.05" value="1" style="accent-color:var(--accent);">
+          </div>
+          <div class="field">
+            <label>Color Filter</label>
+            <select id="filterOpt" class="select">
+              <option value="none">None</option>
+              <option value="grayscale">Grayscale (B&amp;W)</option>
+              <option value="sepia">Warm Sepia</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Watermark Text (optional)</label>
+            <input id="watermarkInput" class="input" type="text" placeholder="e.g. @quickutils">
+          </div>
+          <div class="btn-row" style="margin-bottom:10px;">
+            <button class="btn btn-sm" id="rotBtn" type="button"><svg class="icon icon-sm"><use href="#i-rotate"/></svg>Rotate 90&deg;</button>
+            <button class="btn btn-sm" id="flipHBtn" type="button">Flip H</button>
+            <button class="btn btn-sm" id="flipVBtn" type="button">Flip V</button>
+          </div>
+          <button class="btn btn-block" id="resetEditsBtn" type="button">Undo Modifications</button>
         </div>
 
-        <div id="dropZone" class="glass-card text-center p-5 mb-4" style="border:2px dashed rgba(255,255,255,0.2);">
-            <div class="display-4 mb-3">📁</div>
-            <h3>Drop your video here</h3>
-            <p class="text-muted mb-3">Supports MP4, WEBM, MOV</p>
-            <input type="file" id="fileInput" accept="video/mp4,video/webm,video/quicktime" class="hidden">
-            <button class="btn btn-primary" id="btnSelectMain">Select File</button>
-            <p class="text-xs text-muted mt-3">Processing engine loads on first select (~15MB)</p>
-        </div>
+        <div class="card">
+          <div class="card-title"><svg class="icon icon-sm"><use href="#i-music"/></svg>Audio &amp; Export</div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin-bottom:10px;cursor:pointer;">
+            <input type="checkbox" id="muteCheck" style="accent-color:var(--accent);"> Mute Audio Track
+          </label>
+          <div class="field">
+            <label>Output Format</label>
+            <select id="formatOpt" class="select">
+              <option value="mp4">MP4 (H.264)</option>
+              <option value="webm">WebM (VP8)</option>
+              <option value="gif">Animated GIF (2-Pass Palette)</option>
+              <option value="mp3">Extract Audio (MP3)</option>
+            </select>
+          </div>
+          <button class="btn btn-primary btn-block" id="exportBtn" type="button"><svg class="icon icon-sm"><use href="#i-download"/></svg>Export Media</button>
 
-        <div id="editorWrap" class="hidden animate-in-up">
-            <div class="app-grid">
-                <!-- Left: Video Preview -->
-                <div class="vid-container glass-card h-100" style="background:#000; display:flex; align-items:center;">
-                    <video id="videoPreview" controls class="w-100" style="max-height: 500px; display:block; margin:auto;"></video>
-                </div>
-            
-                <!-- Right: Tool Suite -->
-                <div class="tools-grid flex-grow" style="display:grid; grid-template-columns: 1fr; gap:1.5rem;">
-                    <!-- Video Settings -->
-                    <div class="glass-card p-3">
-                    <h3 class="mb-3 text-neon-blue">⚙️ Modify</h3>
-                    <label>Resize / Resolution</label>
-                    <select id="resizeOpt" class="form-control mb-3">
-                        <option value="original">Original Size</option>
-                        <option value="-2:1080">1080p Target</option>
-                        <option value="-2:720">720p Optimized</option>
-                        <option value="-2:480">480p Light</option>
-                    </select>
-
-                    <label>Video Effect Filters</label>
-                    <select id="effectOpt" class="form-control mb-3">
-                        <option value="none">None</option>
-                        <option value="hue=s=0">Cinematic B&W</option>
-                        <option value="boxblur=5:1">Gaussian Blur</option>
-                        <option value="negate">Color Invert</option>
-                    </select>
-
-                    <label>Speed Modifier</label>
-                    <select id="speedOpt" class="form-control mb-3">
-                        <option value="1">Normal (1x)</option>
-                        <option value="0.5">Slow Motion (0.5x)</option>
-                        <option value="1.5">Fast Forward (1.5x)</option>
-                        <option value="2">Timelapse (2x)</option>
-                    </select>
-
-                    <label>Precision Trim (Seconds)</label>
-                    <div class="d-flex gap-2 mb-3">
-                        <input type="number" id="trimStart" class="form-control" placeholder="Start (s)" min="0" value="0">
-                        <input type="number" id="trimEnd" class="form-control" placeholder="End (s)" min="0">
-                    </div>
-
-                    <button class="btn btn-outline w-100" id="resetParamsBtn">Undo Modifications</button>
-                </div>
-
-                <!-- Audio Settings -->
-                <div class="glass-card p-3">
-                    <h3 class="mb-3 text-neon-amber">🎵 Audio Tools</h3>
-                    
-                    <div class="form-check mb-3">
-                        <input type="checkbox" id="muteVideoChk" class="form-check-input">
-                        <label for="muteVideoChk" class="form-check-label">Mute Video (Remove Audio Track)</label>
-                    </div>
-
-                    <button class="btn btn-secondary w-100 mb-3" id="extractAudioBtn">Extract Audio (Download MP3)</button>
-                    <p class="text-xs text-muted text-center">Fast extraction, skips video rendering.</p>
-                </div>
-
-                <!-- Export -->
-                <div class="glass-card p-3">
-                    <h3 class="mb-3 text-neon-green">🚀 Export</h3>
-                    <label>Output Format</label>
-                    <select id="formatOpt" class="form-control mb-4">
-                        <option value="mp4">MP4 (H.264)</option>
-                        <option value="webm">WEBM (VP9)</option>
-                        <option value="gif">GIF animation</option>
-                    </select>
-
-                    <button class="btn btn-primary btn-lg w-100 glow-btn" id="exportBtn">Export Video</button>
-                    
-                    <div id="progressWrap" class="mt-3 hidden">
-                        <div class="d-flex justify-content-between text-xs mb-1">
-                            <span id="exportStatus">Processing Engine...</span>
-                            <span id="exportPct">0%</span>
-                        </div>
-                        <div class="progress-container"><div class="progress-bar" id="exportProgress" style="width:0%"></div></div>
-                    </div>
-                </div>
+          <div class="progress-box" id="progressBox">
+            <div style="display:flex;justify-content:space-between;font-size:0.76rem;">
+              <span id="progressLabel">Loading FFmpeg.wasm...</span>
+              <span class="mono" id="progressPct">0%</span>
             </div>
+            <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+          </div>
         </div>
-
-    </main>
-
-    <!-- Overlay -->
-    <div id="loadingOverlay" class="hud-layer hidden" style="position:fixed; top:0;left:0;right:0;bottom:0; background:rgba(0,0,0,0.9); z-index:9000; display:flex; flex-direction:column; align-items:center; justify-content:center;">
-        <h2>⏳ Loading Required Packages...</h2>
-        <p class="text-muted mt-2 text-center" style="max-width:300px;">Please wait while the FFmpeg WebAssembly core is injected. Do not close the tab.</p>
+      </aside>
     </div>
+  </main>
 
-    <!-- Export Result -->
-    <div id="resultModal" class="hidden" style="position:fixed; top:0;left:0;right:0;bottom:0; background:rgba(0,0,0,0.8); z-index:9999; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(5px);">
-        <div class="glass-card p-4 text-center" style="max-width:500px;">
-            <h2 class="text-neon-green mb-3">✅ Export Complete!</h2>
-            <p>Your video has been processed locally and is ready.</p>
-            <a id="downloadLink" class="btn btn-primary btn-lg mt-3" download="processed_video.mp4">Download File</a>
-            <button class="btn btn-secondary mt-3 d-block w-100" onclick="document.getElementById('resultModal').classList.add('hidden')">Close</button>
-        </div>
+  <footer class="footer">
+    <div>© 2026 QuickUtils. All rights reserved. 100% browser-native WebAssembly editing.</div>
+    <div style="margin-top:6px;">
+      <a href="https://quickutils.top/">Home</a>
+      <a href="https://quickutils.top/about.html">About</a>
+      <a href="https://quickutils.top/contact.html">Contact</a>
+      <a href="https://quickutils.top/privacy.html">Privacy</a>
+      <a href="https://quickutils.top/terms.html">Terms</a>
     </div>
+  </footer>
 
-    <script src="quickutils-core.js"></script>
-    <script src="script.js"></script>
-
-
-  <!-- Tailored Guide & FAQ (QuickUtils Quality Standard) -->
-  <section class="qu-guide-section" id="quGuideSection" style="max-width:960px;margin:3rem auto 1.5rem;padding:2rem;border-radius:16px;background:var(--bg-surface,rgba(22,22,29,0.78));border:1px solid var(--border,rgba(255,255,255,0.1));line-height:1.75;color:var(--text-secondary,#a0a0b8);">
-    <h2 style="font-size:1.35rem;margin-bottom:0.75rem;color:var(--text,#e8e8ef);">About Video Studio - Free Online Video Editor — Creative Studio Workflow & Export Tips</h2>
-    <p style="margin-bottom:1.1rem;">Edit, cut, trim, format convert, resize and manage audio in videos completely in your browser. No server required. Built as part of the open-source QuickUtils ecosystem, Video Studio - Free Online Video Editor delivers fast, distraction-free functionality directly inside your web browser with zero installations, zero mandatory accounts, and transparent client-side execution.</p>
-    <h3 style="font-size:1.05rem;margin-bottom:0.55rem;color:var(--text,#e8e8ef);">Best Practices &amp; Usage Tips</h3>
-    <ul style="padding-left:1.35rem;margin-bottom:1.25rem;">
-      <li style="margin-bottom:0.45rem;">Start with high-contrast structure or clear layout proportions before fine-tuning colors, typography, or audio layers.</li>
-      <li style="margin-bottom:0.45rem;">Export lossless formats (PNG or SVG for graphics, WebM/WAV for media) whenever you plan to edit assets further in downstream tools.</li>
-      <li style="margin-bottom:0.45rem;">All rendering, canvas compositing, and media processing execute locally in your browser — no watermarks and no file upload wait times.</li>
-      <li style="margin-bottom:0.45rem;">Use desktop fullscreen mode for maximum canvas workspace when designing detailed illustrations, diagrams, or audio sequences.</li>
-    </ul>
-    <h3 style="font-size:1.05rem;margin-bottom:0.65rem;color:var(--text,#e8e8ef);">Frequently Asked Questions</h3>
-    <details style="margin-bottom:0.65rem;padding:0.75rem 1rem;border:1px solid var(--border,rgba(255,255,255,0.08));border-radius:10px;">
-      <summary style="cursor:pointer;font-weight:600;color:var(--text,#e8e8ef);">Are exported images, vectors, or media files watermarked?</summary>
-      <p style="margin-top:0.45rem;">No. Every export is completely clean, free of watermarks, and generated locally on your device for personal or commercial creative workflows.</p>
-    </details>
-    <details style="margin-bottom:0.65rem;padding:0.75rem 1rem;border:1px solid var(--border,rgba(255,255,255,0.08));border-radius:10px;">
-      <summary style="cursor:pointer;font-weight:600;color:var(--text,#e8e8ef);">Does Video Studio - Free Online Video Editor work on mobile and desktop browsers?</summary>
-      <p style="margin-top:0.45rem;">Yes. The interface uses responsive CSS layouts and standard web APIs so you can use it smoothly across desktop, tablet, and mobile browsers.</p>
-    </details>
-    <div style="margin-top:1.25rem;padding-top:0.9rem;border-top:1px solid var(--border,rgba(255,255,255,0.08));display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;font-size:0.85rem;">
-      <a href="https://quickutils.top/" style="color:var(--accent,#818cf8);text-decoration:none;">QuickUtils Home</a>
-      <a href="https://quickutils.top/about.html" style="color:var(--accent,#818cf8);text-decoration:none;">About</a>
-      <a href="https://quickutils.top/contact.html" style="color:var(--accent,#818cf8);text-decoration:none;">Contact</a>
-      <a href="https://quickutils.top/privacy.html" style="color:var(--accent,#818cf8);text-decoration:none;">Privacy Policy</a>
-      <a href="https://quickutils.top/terms.html" style="color:var(--accent,#818cf8);text-decoration:none;">Terms of Use</a>
+  <div class="modal-backdrop" id="helpModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>About Video Studio</h2>
+        <button class="btn btn-sm" id="closeHelpBtn" type="button"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+      </div>
+      <p>Video Studio runs FFmpeg.wasm directly inside your browser with zero uploads and zero watermarks. Drag the purple timeline handles to trim, preview filters in real time, grab full-resolution PNG frames, or export palette-optimized animated GIFs and MP4/WebM videos.</p>
     </div>
-  </section>
+  </div>
 
+  <div class="qu-toast" id="quToast" role="status" aria-live="polite"></div>
+  <script src="script.js?v=2"></script>
 </body>
 </html>
-
-<!-- redeploy retry -->

@@ -1,308 +1,308 @@
-'use strict';
-(function(){
-    const $ = s => document.querySelector(s);
-    
-    // UI
-    const dropZone = $('#dropZone');
-    const fileInput = $('#fileInput');
-    const editorWrap = $('#editorWrap');
-    const videoPreview = $('#videoPreview');
-    const loadingOverlay = $('#loadingOverlay');
-    
-    const resizeOpt = $('#resizeOpt');
-    const trimStart = $('#trimStart');
-    const trimEnd = $('#trimEnd');
-    const muteVideoChk = $('#muteVideoChk');
-    const formatOpt = $('#formatOpt');
-    const effectOpt = $('#effectOpt');
-    const speedOpt = $('#speedOpt');
-    const extractAudioBtn = $('#extractAudioBtn');
-    const exportBtn = $('#exportBtn');
-    
-    const progressWrap = $('#progressWrap');
-    const exportStatus = $('#exportStatus');
-    const exportPct = $('#exportPct');
-    const exportProgress = $('#exportProgress');
-    
-    const resultModal = $('#resultModal');
-    const downloadLink = $('#downloadLink');
-    
-    // Core state
-    let FFmpeg = null;
-    let fetchFile = null;
-    let ffmpegInst = null;
-    let activeFile = null;
-    let activeFileName = '';
-    let duration = 0;
+(() => {
+  'use strict';
 
-    // Load FFmpeg dynamically via UMD script tags (avoids ESM Worker CORS errors)
-    let ffmpegLoadedFlag = false;
-    let ffmpegLoading = false;
-    
-    function loadScript(src) {
-        return new Promise((resolve, reject) => {
-            const s = document.createElement('script');
-            s.src = src;
-            s.onload = resolve;
-            s.onerror = reject;
-            document.head.appendChild(s);
-        });
+  const $ = s => document.querySelector(s);
+  let currentFile = null;
+  let duration = 0;
+  let startSec = 0;
+  let endSec = 0;
+  let rotDeg = 0;
+  let flipH = false;
+  let flipV = false;
+  let ffmpeg = null;
+  let rafId = null;
+  let toastTimer = null;
+
+  const video = $('#videoPreview');
+
+  function showToast(msg, type = 'info') {
+    const el = $('#quToast');
+    el.textContent = msg;
+    el.className = `qu-toast show ${type}`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+  }
+
+  function applyLivePreview() {
+    const b = 1 + parseFloat($('#brightRange').value);
+    const c = parseFloat($('#contrastRange').value);
+    const flt = $('#filterOpt').value;
+    let cssFilter = `brightness(${b.toFixed(2)}) contrast(${c.toFixed(2)})`;
+    if (flt === 'grayscale') cssFilter += ' grayscale(1)';
+    if (flt === 'sepia') cssFilter += ' sepia(0.85)';
+    video.style.filter = cssFilter;
+    video.style.transform = `rotate(${rotDeg}deg) scaleX(${flipH ? -1 : 1}) scaleY(${flipV ? -1 : 1})`;
+    video.playbackRate = parseFloat($('#speedOpt').value);
+    $('#wmPreview').textContent = $('#watermarkInput').value.trim();
+  }
+
+  function updateTrimUI() {
+    if (!duration) return;
+    const lPct = (startSec / duration) * 100;
+    const rPct = ((duration - endSec) / duration) * 100;
+    $('#maskLeft').style.width = `${lPct}%`;
+    $('#maskRight').style.width = `${rPct}%`;
+    $('#trimWindow').style.left = `${lPct}%`;
+    $('#trimWindow').style.right = `${rPct}%`;
+    $('#handleLeft').style.left = `calc(${lPct}% - 0px)`;
+    $('#handleRight').style.right = `calc(${rPct}% - 0px)`;
+    $('#trimReadout').textContent = `${startSec.toFixed(2)}s — ${endSec.toFixed(2)}s (${(endSec - startSec).toFixed(2)}s)`;
+  }
+
+  function updatePlayhead() {
+    if (!duration) return;
+    const pct = Math.min(100, Math.max(0, (video.currentTime / duration) * 100));
+    $('#playhead').style.left = `${pct}%`;
+    $('#playheadReadout').textContent = `${video.currentTime.toFixed(2)}s`;
+    if (!video.paused && video.currentTime >= endSec) {
+      video.currentTime = startSec;
     }
+    if (!video.paused) rafId = requestAnimationFrame(updatePlayhead);
+  }
 
-    async function loadFFmpeg() {
-        if(ffmpegLoadedFlag && ffmpegInst) return true;
-        if(ffmpegLoading) {
-            while(ffmpegLoading) await new Promise(r => setTimeout(r, 200));
-            return ffmpegLoadedFlag;
-        }
-        ffmpegLoading = true;
-        loadingOverlay.classList.remove('hidden');
-        loadingOverlay.innerHTML = `<h2 style="color:#fff">⏳ Loading Video Engine...</h2><p class="mt-2 text-muted">This may take a few seconds on first load.</p>`;
-        try {
-            // Load UMD bundles via script tag
-            const cdn = 'https://cdn.jsdelivr.net/npm';
-            
-            // Native Polyfill for Worker to bypass UMD cross-origin Worker restriction
-            console.log("Fetching ffmpeg worker script as blob to bypass CORS...");
-            const workerRes = await fetch(`${cdn}/@ffmpeg/ffmpeg@0.12.10/dist/umd/814.ffmpeg.js`);
-            const workerBlob = await workerRes.blob();
-            const workerBlobURL = URL.createObjectURL(workerBlob);
+  async function buildFilmstrip(fileUrl) {
+    const canvas = $('#filmstripCanvas');
+    const strip = $('#timelineStrip');
+    const w = strip.clientWidth || 720;
+    const h = 96;
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#0c0f18';
+    ctx.fillRect(0, 0, w, h);
 
-            const OriginalWorker = window.Worker;
-            window.Worker = function(url, options) {
-                if (url && (typeof url === 'string' || url instanceof URL)) {
-                    let urlStr = url.toString();
-                    if (urlStr.includes('814.ffmpeg.js')) {
-                        console.log("Intercepted FFmpeg Worker creation! Using Blob URL.");
-                        return new OriginalWorker(workerBlobURL, options);
-                    }
-                }
-                return new OriginalWorker(url, options);
-            };
+    const offVid = document.createElement('video');
+    offVid.src = fileUrl;
+    offVid.muted = true;
+    offVid.playsInline = true;
+    await new Promise(res => { offVid.onloadedmetadata = res; offVid.onerror = res; });
+    const d = offVid.duration || duration || 1;
+    const frames = 10;
+    const cellW = w / frames;
 
-            await loadScript(`${cdn}/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js`);
-
-            FFmpeg = FFmpegWASM.FFmpeg;
-            
-            // Native Polyfill for FFmpegUtil to bypass UMD export failures
-            fetchFile = async (file) => {
-                if (typeof file === 'string') {
-                    const res = await fetch(file);
-                    return new Uint8Array(await res.arrayBuffer());
-                }
-                return new Uint8Array(await file.arrayBuffer());
-            };
-            
-            const toBlobURL = async (url, mimeType) => {
-                const res = await fetch(url);
-                const buf = await res.arrayBuffer();
-                const blob = new Blob([buf], { type: mimeType });
-                return URL.createObjectURL(blob);
-            };
-            
-            ffmpegInst = new FFmpeg();
-            ffmpegInst.on('progress', ({ progress }) => {
-                const pct = Math.max(0, Math.min(100, Math.round(progress * 100)));
-                exportProgress.style.width = pct + '%';
-                exportPct.textContent = pct + '%';
-            });
-            ffmpegInst.on('log', ({ message }) => { console.log(message); });
-
-            // Must use single-threaded core for Cloudflare Pages (no COOP/COEP headers for SharedArrayBuffer)
-            const baseURL = `${cdn}/@ffmpeg/core@0.12.6/dist/umd`;
-            
-            console.log("Downloading FFmpeg core as blobs to bypass CORS Worker block...");
-            const coreURL = await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'application/javascript');
-            const wasmURL = await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm');
-
-            await ffmpegInst.load({
-                coreURL: coreURL,
-                wasmURL: wasmURL,
-            });
-
-            loadingOverlay.classList.add('hidden');
-            ffmpegLoadedFlag = true;
-            ffmpegLoading = false;
-            return true;
-        } catch (e) {
-            console.error('FFmpeg load error:', e);
-            ffmpegLoading = false;
-            loadingOverlay.innerHTML = `<h2 class="text-neon-red">⚠️ Video Engine Unavailable</h2><p class="mt-2 text-muted">${e.message || 'Failed to load FFmpeg.'}</p><p class="mt-2 text-muted" style="font-size:0.8rem">Try: disable adblocker, use Chrome/Edge, or check your connection.</p><button onclick="location.reload()" class="btn btn-secondary mt-4">🔄 Retry</button>`;
-            return false;
-        }
+    for (let i = 0; i < frames; i++) {
+      const t = (i / frames) * d;
+      await new Promise(res => {
+        const done = () => { offVid.removeEventListener('seeked', done); res(); };
+        offVid.addEventListener('seeked', done);
+        offVid.currentTime = Math.min(d - 0.05, Math.max(0, t));
+      });
+      try { ctx.drawImage(offVid, i * cellW, 0, cellW, h); } catch {}
     }
+  }
 
-    // Eagerly start loading FFmpeg on page load so it's ready when user uploads
-    loadFFmpeg();
+  function loadVideoFile(file) {
+    if (!file) return;
+    currentFile = file;
+    const url = URL.createObjectURL(file);
+    video.src = url;
+    $('#dropZone').style.display = 'none';
+    $('#studioGrid').classList.add('active');
+    video.onloadedmetadata = () => {
+      duration = video.duration || 1;
+      startSec = 0;
+      endSec = duration;
+      updateTrimUI();
+      buildFilmstrip(url);
+      showToast(`Loaded ${file.name}`, 'success');
+    };
+  }
 
+  // Draggable trim handles
+  function bindHandle(el, side) {
+    el.addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      const rect = $('#timelineStrip').getBoundingClientRect();
+      const onMove = mv => {
+        const ratio = Math.min(1, Math.max(0, (mv.clientX - rect.left) / rect.width));
+        const sec = ratio * duration;
+        if (side === 'left') {
+          startSec = Math.max(0, Math.min(endSec - 0.25, sec));
+          video.currentTime = startSec;
+        } else {
+          endSec = Math.min(duration, Math.max(startSec + 0.25, sec));
+          video.currentTime = endSec;
+        }
+        updateTrimUI();
+        updatePlayhead();
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+  }
+  bindHandle($('#handleLeft'), 'left');
+  bindHandle($('#handleRight'), 'right');
 
-    async function handleFile(file) {
-        if(!file) return;
-        if(!file.type.startsWith('video/')) return alert('Please drop a valid video file.');
-        
-        const loaded = await loadFFmpeg();
-        if(!loaded) return;
-        
-        activeFile = file;
-        activeFileName = file.name.replace(/\s+/g, '_');
-        
-        const url = URL.createObjectURL(file);
-        videoPreview.src = url;
-        
-        videoPreview.onloadedmetadata = () => {
-            duration = videoPreview.duration;
-            trimEnd.value = duration.toFixed(1);
-            trimEnd.max = duration.toFixed(1);
-            trimStart.max = duration.toFixed(1);
-            
-            dropZone.classList.add('hidden');
-            editorWrap.classList.remove('hidden');
-        };
+  $('#timelineStrip').addEventListener('click', e => {
+    if (e.target.closest('.trim-handle') || !duration) return;
+    const rect = $('#timelineStrip').getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    video.currentTime = ratio * duration;
+    updatePlayhead();
+  });
+
+  video.addEventListener('play', () => { cancelAnimationFrame(rafId); rafId = requestAnimationFrame(updatePlayhead); });
+  video.addEventListener('timeupdate', updatePlayhead);
+
+  // Frame Grab PNG
+  $('#frameGrabBtn').addEventListener('click', () => {
+    if (!video.videoWidth) return showToast('Load a video first', 'error');
+    const c = document.createElement('canvas');
+    c.width = video.videoWidth;
+    c.height = video.videoHeight;
+    const ctx = c.getContext('2d');
+    ctx.filter = video.style.filter || 'none';
+    ctx.drawImage(video, 0, 0, c.width, c.height);
+    c.toBlob(blob => {
+      if (!blob) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `frame-${video.currentTime.toFixed(2)}s.png`;
+      a.click();
+      showToast('Exported PNG frame', 'success');
+    }, 'image/png');
+  });
+
+  // FFmpeg.wasm loader & export
+  async function ensureFFmpeg() {
+    if (ffmpeg) return ffmpeg;
+    const { FFmpeg } = await import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js');
+    const { toBlobURL } = await import('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js');
+    ffmpeg = new FFmpeg();
+    const startTs = performance.now();
+    ffmpeg.on('progress', ({ progress }) => {
+      const pct = Math.min(100, Math.max(0, Math.round((progress || 0) * 100)));
+      const elapsed = (performance.now() - startTs) / 1000;
+      const eta = pct > 3 ? ` · ETA ~${Math.max(1, Math.round((elapsed / pct) * (100 - pct)))}s` : '';
+      $('#progressFill').style.width = `${pct}%`;
+      $('#progressPct').textContent = `${pct}%`;
+      $('#progressLabel').textContent = `Processing via FFmpeg.wasm${eta}`;
+    });
+    const useMT = window.crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined';
+    const base = useMT
+      ? 'https://cdn.jsdelivr.net/npm/@ffmpeg/core-mt@0.12.6/dist/esm'
+      : 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm';
+    const cfg = {
+      coreURL: await toBlobURL(`${base}/ffmpeg-core.js`, 'text/javascript'),
+      wasmURL: await toBlobURL(`${base}/ffmpeg-core.wasm`, 'application/wasm')
+    };
+    if (useMT) cfg.workerURL = await toBlobURL(`${base}/ffmpeg-core.worker.js`, 'text/javascript');
+    await ffmpeg.load(cfg);
+    return ffmpeg;
+  }
+
+  $('#exportBtn').addEventListener('click', async () => {
+    if (!currentFile) return showToast('Select a video first', 'error');
+    const fmt = $('#formatOpt').value;
+    const box = $('#progressBox');
+    box.classList.add('active');
+    $('#exportBtn').disabled = true;
+    $('#progressLabel').textContent = 'Initializing FFmpeg.wasm...';
+    $('#progressFill').style.width = '5%';
+    $('#progressPct').textContent = '5%';
+
+    try {
+      const ff = await ensureFFmpeg();
+      const inName = 'input.' + (currentFile.name.split('.').pop() || 'mp4');
+      await ff.writeFile(inName, new Uint8Array(await currentFile.arrayBuffer()));
+
+      const args = ['-ss', startSec.toFixed(2), '-to', endSec.toFixed(2), '-i', inName];
+      const outName = `output.${fmt}`;
+
+      if (fmt === 'mp3') {
+        args.push('-vn', '-acodec', 'libmp3lame', '-q:a', '2', outName);
+      } else {
+        const vf = [];
+        const b = parseFloat($('#brightRange').value);
+        const c = parseFloat($('#contrastRange').value);
+        if (b !== 0 || c !== 1) vf.push(`eq=brightness=${b.toFixed(2)}:contrast=${c.toFixed(2)}`);
+        const flt = $('#filterOpt').value;
+        if (flt === 'grayscale') vf.push('hue=s=0');
+        else if (flt === 'sepia') vf.push('colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131');
+
+        const turns = ((rotDeg % 360) + 360) % 360;
+        if (turns === 90) vf.push('transpose=1');
+        else if (turns === 180) vf.push('transpose=1,transpose=1');
+        else if (turns === 270) vf.push('transpose=2');
+        if (flipH) vf.push('hflip');
+        if (flipV) vf.push('vflip');
+
+        const res = $('#resizeOpt').value;
+        if (res !== 'original') vf.push(`scale=${res}`);
+
+        const spd = parseFloat($('#speedOpt').value);
+        if (spd !== 1) vf.push(`setpts=${(1 / spd).toFixed(3)}*PTS`);
+
+        if (fmt === 'gif') {
+          const gifChain = [...vf, 'fps=12,scale=480:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse'].join(',');
+          args.push('-vf', gifChain, '-loop', '0', outName);
+        } else {
+          if (vf.length) args.push('-vf', vf.join(','));
+          if ($('#muteCheck').checked) args.push('-an');
+          else if (spd !== 1) args.push('-filter:a', `atempo=${spd}`);
+          args.push(outName);
+        }
+      }
+
+      await ff.exec(args);
+      const data = await ff.readFile(outName);
+      const mime = fmt === 'gif' ? 'image/gif' : fmt === 'mp3' ? 'audio/mpeg' : fmt === 'webm' ? 'video/webm' : 'video/mp4';
+      const blob = new Blob([data.buffer], { type: mime });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `video-studio-${Date.now()}.${fmt}`;
+      a.click();
+      $('#progressFill').style.width = '100%';
+      $('#progressPct').textContent = '100%';
+      $('#progressLabel').textContent = 'Export complete!';
+      showToast(`Exported ${outName}`, 'success');
+    } catch (err) {
+      $('#progressLabel').textContent = `Error: ${err.message || err}`;
+      showToast('FFmpeg export failed — see status', 'error');
+    } finally {
+      $('#exportBtn').disabled = false;
     }
+  });
 
-    dropZone.addEventListener('click', e => {
-        if(e.target !== fileInput && e.target.tagName !== 'BUTTON') {
-             fileInput.click();
-        }
-    });
-    const btnSelectMain = document.getElementById('btnSelectMain');
-    if (btnSelectMain) {
-        btnSelectMain.addEventListener('click', () => fileInput.click());
-    }
-    fileInput.addEventListener('click', e => {
-        e.stopPropagation(); // Stop bubbling immediately
-        e.target.value = '';
-    });
-    fileInput.addEventListener('change', e => {
-        if(e.target.files.length) {
-            handleFile(e.target.files[0]);
-        }
-    });
-    
-    document.addEventListener('dragover', e => e.preventDefault());
-    document.addEventListener('drop', e => {
-        e.preventDefault();
-        const files = e.dataTransfer.files;
-        if(files.length) handleFile(files[0]);
-    });
+  // Wiring
+  $('#btnSelectMain').addEventListener('click', () => $('#fileInput').click());
+  $('#loadAnotherBtn').addEventListener('click', () => $('#fileInput').click());
+  $('#fileInput').addEventListener('change', e => loadVideoFile(e.target.files[0]));
 
-    $('#resetParamsBtn').addEventListener('click', () => {
-        resizeOpt.value = 'original';
-        if(duration) {
-            trimStart.value = '0';
-            trimEnd.value = duration.toFixed(1);
-        }
-        muteVideoChk.checked = false;
-        formatOpt.value = 'mp4';
-        if(effectOpt) effectOpt.value = 'none';
-        if(speedOpt) speedOpt.value = '1';
-    });
+  const dz = $('#dropZone');
+  ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('dragover'); }));
+  ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('dragover'); }));
+  dz.addEventListener('drop', e => loadVideoFile(e.dataTransfer.files[0]));
 
-    async function executeFFmpeg(args, outName) {
-        progressWrap.classList.remove('hidden');
-        exportBtn.disabled = true;
-        extractAudioBtn.disabled = true;
-        exportStatus.textContent = "Writing file to memory...";
-        
-        // Write file
-        await ffmpegInst.writeFile(activeFileName, await fetchFile(activeFile));
-        
-        exportStatus.textContent = "Processing video...";
-        exportProgress.style.width = '0%';
-        exportPct.textContent = '0%';
-        
-        try {
-            await ffmpegInst.exec(args);
-            
-            const data = await ffmpegInst.readFile(outName);
-            const mime = outName.endsWith('.mp3') ? 'audio/mp3' : outName.endsWith('.webm') ? 'video/webm' : outName.endsWith('.gif') ? 'image/gif' : 'video/mp4';
-            const blob = new Blob([data.buffer], { type: mime });
-            const url = URL.createObjectURL(blob);
-            
-            downloadLink.href = url;
-            downloadLink.download = outName;
-            
-            resultModal.classList.remove('hidden');
-            
-        } catch(e) {
-            alert("An error occurred during rendering. See console for details.");
-            console.error(e);
-        } finally {
-            progressWrap.classList.add('hidden');
-            exportBtn.disabled = false;
-            extractAudioBtn.disabled = false;
-        }
-    }
+  $('#brightRange').addEventListener('input', e => { $('#brightVal').textContent = (+e.target.value).toFixed(2); applyLivePreview(); });
+  $('#contrastRange').addEventListener('input', e => { $('#contrastVal').textContent = (+e.target.value).toFixed(2); applyLivePreview(); });
+  $('#filterOpt').addEventListener('change', applyLivePreview);
+  $('#speedOpt').addEventListener('change', applyLivePreview);
+  $('#watermarkInput').addEventListener('input', applyLivePreview);
+  $('#rotBtn').addEventListener('click', () => { rotDeg = (rotDeg + 90) % 360; applyLivePreview(); });
+  $('#flipHBtn').addEventListener('click', () => { flipH = !flipH; applyLivePreview(); });
+  $('#flipVBtn').addEventListener('click', () => { flipV = !flipV; applyLivePreview(); });
 
-    extractAudioBtn.addEventListener('click', () => {
-        if(!activeFile) return;
-        const out = activeFileName.split('.')[0] + '_audio.mp3';
-        // Basic extract without re-encoding video
-        const args = ['-i', activeFileName, '-q:a', '0', '-map', 'a', out];
-        executeFFmpeg(args, out);
-    });
+  $('#resetEditsBtn').addEventListener('click', () => {
+    $('#resizeOpt').value = 'original';
+    $('#speedOpt').value = '1';
+    $('#brightRange').value = 0; $('#brightVal').textContent = '0.00';
+    $('#contrastRange').value = 1; $('#contrastVal').textContent = '1.00';
+    $('#filterOpt').value = 'none';
+    $('#watermarkInput').value = '';
+    $('#muteCheck').checked = false;
+    rotDeg = 0; flipH = false; flipV = false;
+    startSec = 0; endSec = duration;
+    applyLivePreview(); updateTrimUI();
+    showToast('Modifications reset', 'info');
+  });
 
-    exportBtn.addEventListener('click', () => {
-        if(!activeFile) return;
-        const fmt = formatOpt.value;
-        const out = activeFileName.split('.')[0] + '_processed.' + fmt;
-        
-        const args = [];
-        
-        // Input
-        // Calculate Trim
-        const tS = parseFloat(trimStart.value) || 0;
-        const tE = parseFloat(trimEnd.value) || duration;
-        
-        if (tS > 0) {
-            args.push('-ss', tS.toString());
-        }
-        args.push('-i', activeFileName);
-        
-        if (tE < duration && tE > tS) {
-            args.push('-t', (tE - tS).toString());
-        }
-        
-        // Flags
-        const filters = [];
-        let audioFilters = [];
-        
-        const speed = parseFloat(speedOpt.value) || 1;
-        if(speed !== 1) {
-            filters.push(`setpts=${1/speed}*PTS`);
-            let atempo = speed;
-            // atempo supports 0.5 to 2.0. If we need more we'd chain them, but we only have 0.5, 1.5, 2.0 so we are fine.
-            audioFilters.push(`atempo=${atempo}`);
-        }
-
-        if(resizeOpt.value !== 'original') {
-            filters.push(`scale=${resizeOpt.value}`);
-        }
-        if(effectOpt.value !== 'none') {
-            filters.push(effectOpt.value);
-        }
-        if(fmt === 'gif') {
-            filters.push('fps=10', 'scale=320:-1:flags=lanczos', 'split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse');
-        }
-        
-        if (filters.length > 0) {
-            args.push('-vf', filters.join(','));
-        }
-        
-        // Audio handling
-        if(fmt === 'gif' || muteVideoChk.checked) {
-            args.push('-an'); // remove audio
-        } else if (fmt !== 'gif') {
-            if(audioFilters.length > 0) {
-                args.push('-af', audioFilters.join(','));
-            } else {
-                args.push('-c:a', 'copy'); // try direct copy 
-            }
-        }
-        
-        args.push(out);
-        executeFFmpeg(args, out);
-    });
-
-    if(typeof QU !== 'undefined') QU.init({ kofi: true, theme: true });
+  $('#switcherBtn').addEventListener('click', e => { e.stopPropagation(); $('#switcherMenu').classList.toggle('open'); });
+  document.addEventListener('click', () => $('#switcherMenu').classList.remove('open'));
+  $('#helpBtn').addEventListener('click', () => $('#helpModal').classList.add('open'));
+  $('#closeHelpBtn').addEventListener('click', () => $('#helpModal').classList.remove('open'));
 })();
